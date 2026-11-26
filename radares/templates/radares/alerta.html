@@ -1,0 +1,26 @@
+{% extends "contas/base.html" %}
+
+{% block title %}Aviso — rondimob{% endblock %}
+
+{% block content %}
+<main>
+  <h1>Aviso</h1>
+  <form method="post" action="/area/alerta/">
+    {% csrf_token %}
+    <p>
+      <label for="{{ form.aviso_novo.id_for_label }}">Anúncios novos</label>
+      {{ form.aviso_novo }}
+    </p>
+    <p>
+      <label for="{{ form.aviso_reducao.id_for_label }}">Redução de preço</label>
+      {{ form.aviso_reducao }}
+    </p>
+    <p>
+      <label for="{{ form.frequencia.id_for_label }}">Frequência</label>
+      {{ form.frequencia }}
+    </p>
+    {{ form.frequencia.errors }}
+    <button type="submit">Salvar</button>
+  </form>
+</main>
+{% endblock %}

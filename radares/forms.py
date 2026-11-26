@@ -3,7 +3,7 @@ import unicodedata
 from django import forms
 from django.core.exceptions import ValidationError
 
-from radares.models import Radar
+from radares.models import Alerta, Radar
 
 MENSAGEM_CIDADE = (
     "Informe Santo André, São Bernardo do Campo, São Caetano do Sul ou Diadema."
@@ -108,3 +108,12 @@ class RadarForm(forms.ModelForm):
         radar.conta = conta
         radar.save()
         return radar
+
+
+class AlertaForm(forms.Form):
+    aviso_novo = forms.BooleanField(required=False, initial=True)
+    aviso_reducao = forms.BooleanField(required=False, initial=True)
+    frequencia = forms.ChoiceField(
+        choices=Alerta.FREQUENCIAS,
+        initial=Alerta.FREQUENCIA_DIARIA,
+    )

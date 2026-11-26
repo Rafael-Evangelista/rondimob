@@ -8,11 +8,11 @@ from decimal import Decimal
 from pathlib import Path
 from unittest.mock import patch
 
-from django.apps import apps
 from django.conf import settings
 from django.test import TestCase
 
 from anuncios.models import Anuncio, Preco
+from radares.models import RadarVisto
 from coleta.models import Falha
 from coleta.tasks import FIXTURE, FIXTURE_VIVA_REAL, coletar_viva_real, coletar_zap
 from contas.models import Conta, Credito
@@ -293,8 +293,7 @@ class VivaRealTests(TestCase):
         self.assertEqual(conta.pesquisas_mes_usadas, 3)
         self.assertEqual(conta.plano, Conta.PLANO_PADRAO)
         self.assertEqual(conta.creditos.get().restante, 4)
-        nomes = {modelo.__name__ for modelo in apps.get_models()}
-        self.assertNotIn("RadarVisto", nomes)
+        self.assertEqual(RadarVisto.objects.count(), 0)
         tarefa = inspect.getsource(coletar_viva_real)
         self.assertNotIn("aceitar_pesquisa", tarefa)
         self.assertNotIn("cota", tarefa)

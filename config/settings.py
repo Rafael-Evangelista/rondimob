@@ -5,6 +5,8 @@ import sys
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
+from celery.schedules import crontab
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = os.environ.get(
@@ -135,8 +137,22 @@ STATIC_URL = "static/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 CELERY_BROKER_URL = "redis://localhost:6379/0"
+CELERY_TIMEZONE = "America/Sao_Paulo"
+CELERY_BEAT_SCHEDULE = {
+    "avisos-diarios": {
+        "task": "coleta.tasks.produzir_avisos",
+        "schedule": crontab(hour=8, minute=0),
+        "kwargs": {"frequencia": "diaria"},
+    },
+    "avisos-semanais": {
+        "task": "coleta.tasks.produzir_avisos",
+        "schedule": crontab(hour=8, minute=0, day_of_week="monday"),
+        "kwargs": {"frequencia": "semanal"},
+    },
+}
 CELERY_TASK_ROUTES = {
     "coleta.tasks.coletar_zap": {"queue": "zap"},
     "coleta.tasks.coletar_viva_real": {"queue": "viva-real"},
     "coleta.tasks.coletar_olx": {"queue": "olx"},
+    "coleta.tasks.produzir_avisos": {"queue": "celery"},
 }

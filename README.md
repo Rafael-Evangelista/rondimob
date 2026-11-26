@@ -45,6 +45,8 @@ Activating Padrão or Plus stores that plan on the account and the searches used
 
 A reload stores 10 searches on the account at a recorded price of R$ 47. It spends the month quota first. Another reload adds 10 more, so credit accumulates. Bought credit does not reset when the month turns or the plan changes. Reload does not call a payment gateway. Real charging waits until a later decision names a provider.
 
+`POST /area/radares/<uuid>/pesquisar/` runs one radar against the listings already stored in the corpus. It does not call ZAP, Viva Real, OLX, or any other site. `aceitar_pesquisa` is the only spend. When it accepts, the radar records what it saw in that same transaction. Opening the area, opening a stored listing URL, creating or editing a radar, saving a favorite, and saving the alert do not spend a search. A refused search writes nothing new and the area says that a new search was refused. Stored rows stay visible.
+
 ## Redis and the worker
 
 Password recovery does not send mail. No email is sent. `POST /recuperar-senha/` enqueues a Celery task. The broker is `redis://localhost:6379/0`. The worker logs one line to stdout, a path with no host. That line is the only copy of the link, and it is the reset credential until the password changes. Open it on the same site: `http://localhost:8000` plus the path.
@@ -76,11 +78,17 @@ The Viva Real task `coleta.tasks.coletar_viva_real` uses the queue `viva-real`. 
 
 The OLX task `coleta.tasks.coletar_olx` uses the queue `olx`. With no payload argument it reads `coleta/fixtures/olx-exemplo.json` and upserts that recorded listing. It does not call the site. A failure on one queue does not cancel the others. Live access waits until Rafael chooses how OLX may be read.
 
+The notice is not mail. No email vendor is chosen and nothing is sent. `coleta.tasks.produzir_avisos` prints one stdout line whose link is the stored listing URL, the same kind of line as the password reset, and records that listing and fact only after the line is printed. The web request does not record it. Immediate notices are enqueued after an accepted search. Daily and weekly notices run from Celery beat: every day at 08:00 America/Sao_Paulo, and Monday at 08:00 America/Sao_Paulo. The beat process has to stay up:
+
+```bash
+uv run celery -A config beat --loglevel=info
+```
+
 ## Tests
 
-`uv run pytest` loads `config.test_settings`, an in-memory SQLite overlay. It covers the portal, signup, session, free-trial pages, plan activation, credit reload, creating a radar, and storing a recorded ZAP payload, a recorded Viva Real payload, and a recorded OLX payload. PostgreSQL is not required, and neither is Redis. Isolation tests are skipped, including the free-search counter, the plan, the credit balance, and the radar. The account-context helper does not call `set_config` on SQLite. The application engine in `config.settings` stays PostgreSQL. Pytest mocks the Celery `delay` call and runs the task function directly. The ZAP tests call `coletar_zap` in process with the fixture file. The Viva Real tests call `coletar_viva_real` in process with its fixture file. The OLX tests call `coletar_olx` in process with its fixture file. They do not open the broker and they do not call the site.
+`uv run pytest` loads `config.test_settings`, an in-memory SQLite overlay. It covers the portal, signup, session, free-trial pages, plan activation, credit reload, creating a radar, storing a recorded ZAP payload, a recorded Viva Real payload, and a recorded OLX payload, running a search against that corpus, favorites, the alert, and the one-time notice. PostgreSQL is not required, and neither is Redis. Isolation tests are skipped, including the free-search counter, the plan, the credit balance, the radar, and the private search rows. The account-context helper does not call `set_config` on SQLite. The application engine in `config.settings` stays PostgreSQL. Pytest mocks the Celery `delay` call and runs the task function directly. The ZAP tests call `coletar_zap` in process with the fixture file. The Viva Real tests call `coletar_viva_real` in process with its fixture file. The OLX tests call `coletar_olx` in process with its fixture file. The notice tests call `produzir_avisos` in process. They do not open the broker and they do not call a site or an email vendor.
 
-`uv run pytest --ds config.postgres_settings` runs the same suite, including isolation, against the local PostgreSQL server. It needs the `rondimob` database and the owner role from the install steps. The Django connection for that command is the table owner. The isolation tests also connect as `rondimob_web` and `rondimob_worker` and check that one account cannot read the other. The free-search counter check, the plan check, the credit check, and the radar check connect as `rondimob_web`.
+`uv run pytest --ds config.postgres_settings` runs the same suite, including isolation, against the local PostgreSQL server. It needs the `rondimob` database and the owner role from the install steps. The Django connection for that command is the table owner. The isolation tests also connect as `rondimob_web` and `rondimob_worker` and check that one account cannot read the other. The free-search counter check, the plan check, the credit check, the radar check, and the checks for a seen listing, a favorite, an alert, and a notice connect as `rondimob_web`. The notice id list is read by `rondimob_worker`.
 
 ```bash
 uv sync

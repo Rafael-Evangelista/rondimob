@@ -28,7 +28,7 @@ from contas.forms import (
 from contas.isolamento import definir_conta, definir_email_de_login
 from contas.models import Conta, normalizar_email
 from contas.tasks import preparar_link_de_recuperacao
-from radares.models import Radar
+from radares.models import Favorito, Radar
 
 MENSAGEM_LOGIN = "E-mail ou senha incorretos."
 MENSAGEM_LINK_INVALIDO = "Este link não vale mais."
@@ -94,11 +94,22 @@ def area(request, aviso_personalizado=False):
     if not request.user.is_authenticated:
         return redirect("entrar")
     conta = request.user
+    gravados = resultados_gravados(conta, request.GET)
     contexto = {
         "conta": conta,
         "aviso_personalizado": aviso_personalizado,
         "plano_pago": plano_pago(conta),
         "radares": Radar.objects.filter(conta=conta).order_by("criado_em", "id"),
+        "novos": gravados["novos"],
+        "reducoes": gravados["reducoes"],
+        "oportunidades": gravados["oportunidades"],
+        "lista": gravados["lista"],
+        "favoritos": Favorito.objects.filter(conta=conta)
+        .select_related("anuncio")
+        .order_by("id"),
+        "pesquisa_recusada": request.GET.get("recusada") == "1",
+        "mostrar_resultados": False,
+        "filtros": request.GET,
     }
     if contexto["plano_pago"]:
         restantes = pesquisas_restantes(conta)
@@ -107,7 +118,7 @@ def area(request, aviso_personalizado=False):
         contexto["pesquisas_restantes"] = restantes
         contexto["saldo_credito"] = saldo
         if restantes == 0 and saldo == 0:
-            contexto["resultados"] = resultados_gravados(conta)
+            contexto["mostrar_resultados"] = True
         return render(request, "contas/area.html", contexto)
     aberto = pode_pesquisar(conta)
     contexto["trial_aberto"] = aberto

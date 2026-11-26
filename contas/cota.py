@@ -71,9 +71,28 @@ def nomes_de_radar(conta):
     ]
 
 
-def resultados_gravados(conta):
-    """Saved results for this account. Empty until a later epic stores them."""
-    return []
+def resultados_gravados(conta, filtros=None):
+    """Stored facts for this account. Counts ignore a price rise."""
+    from radares.models import RadarVisto
+    from radares.pesquisa import filtrar_vistos
+
+    vistos = list(
+        RadarVisto.objects.filter(conta=conta)
+        .select_related("anuncio", "radar")
+        .order_by("-criado_em", "id")
+    )
+    lista = filtrar_vistos(vistos, filtros or {})
+    oportunidades = {
+        item.anuncio_id
+        for item in vistos
+        if item.fato in (RadarVisto.FATO_NOVO, RadarVisto.FATO_REDUCAO)
+    }
+    return {
+        "novos": sum(1 for item in vistos if item.fato == RadarVisto.FATO_NOVO),
+        "reducoes": sum(1 for item in vistos if item.fato == RadarVisto.FATO_REDUCAO),
+        "oportunidades": len(oportunidades),
+        "lista": lista,
+    }
 
 
 def saldo_credito(conta):

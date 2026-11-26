@@ -13,6 +13,18 @@ urlpatterns = [
         radares_views.editar,
         name="editar_radar",
     ),
+    path(
+        "area/radares/<uuid:radar_id>/pesquisar/",
+        radares_views.pesquisar,
+        name="pesquisar_radar",
+    ),
+    path("area/favoritos/", radares_views.favoritar, name="favoritar"),
+    path(
+        "area/favoritos/<uuid:favorito_id>/remover/",
+        radares_views.remover_favorito,
+        name="remover_favorito",
+    ),
+    path("area/alerta/", radares_views.alerta, name="alerta"),
     path("area/plano/", views.ativar_plano, name="ativar_plano"),
     path("area/credito/", views.recarregar_credito, name="recarregar_credito"),
     path("entrar/", views.entrar, name="entrar"),

@@ -1,4 +1,5 @@
 {% extends "contas/base.html" %}
+{% load l10n %}
 
 {% block title %}Área do cliente — rondimob{% endblock %}
 
@@ -6,6 +7,9 @@
 <main>
   <h1>Área do cliente</h1>
   <p>{{ conta.nome_exibicao }}</p>
+  {% if pesquisa_recusada %}
+  <p>Uma pesquisa nova foi recusada.</p>
+  {% endif %}
   {% if aviso_personalizado %}
   <p>O plano Personalizado é por contato.</p>
   {% endif %}
@@ -26,16 +30,6 @@
     {% csrf_token %}
     <button type="submit">Recarregar</button>
   </form>
-  {% if pesquisas_restantes == 0 and saldo_credito == 0 %}
-  <section aria-labelledby="resultados">
-    <h2 id="resultados">Resultados</h2>
-    <ul>
-      {% for nome in resultados %}
-      <li>{{ nome }}</li>
-      {% endfor %}
-    </ul>
-  </section>
-  {% endif %}
   <form method="post" action="/area/plano/">
     {% csrf_token %}
     <button type="submit" name="plano" value="padrao">Ativar Padrão</button>
@@ -96,14 +90,111 @@
     </article>
   </section>
   {% endif %}
+  <section aria-labelledby="oportunidades">
+    <h2 id="oportunidades">{% if mostrar_resultados %}Resultados{% else %}Oportunidades{% endif %}</h2>
+    <p>Novos: {{ novos }}</p>
+    <p>Reduções: {{ reducoes }}</p>
+    <p>Oportunidades: {{ oportunidades }}</p>
+    <form method="get" action="/area/">
+      <p>
+        <label for="filtro-radar">Radar</label>
+        <select id="filtro-radar" name="radar">
+          <option value="">Todos</option>
+          {% for radar in radares %}
+          <option value="{{ radar.id }}" {% if filtros.radar == radar.id|stringformat:"s" %}selected{% endif %}>{{ radar.rotulo }}</option>
+          {% endfor %}
+        </select>
+      </p>
+      <p>
+        <label for="filtro-bairro">Bairro</label>
+        <input id="filtro-bairro" name="bairro" value="{{ filtros.bairro }}">
+      </p>
+      <p>
+        <label for="filtro-preco-min">Preço mínimo</label>
+        <input id="filtro-preco-min" name="preco_min" value="{{ filtros.preco_min }}">
+      </p>
+      <p>
+        <label for="filtro-preco-max">Preço máximo</label>
+        <input id="filtro-preco-max" name="preco_max" value="{{ filtros.preco_max }}">
+      </p>
+      <p>
+        <label for="filtro-tipo">Tipo</label>
+        <input id="filtro-tipo" name="tipo" value="{{ filtros.tipo }}">
+      </p>
+      <p>
+        <label for="filtro-quartos">Quartos</label>
+        <input id="filtro-quartos" name="quartos" value="{{ filtros.quartos }}">
+      </p>
+      <p>
+        <label for="filtro-area-min">Área mínima</label>
+        <input id="filtro-area-min" name="area_min" value="{{ filtros.area_min }}">
+      </p>
+      <p>
+        <label for="filtro-area-max">Área máxima</label>
+        <input id="filtro-area-max" name="area_max" value="{{ filtros.area_max }}">
+      </p>
+      <p>
+        <label for="filtro-novos">Somente novos</label>
+        <input id="filtro-novos" type="checkbox" name="somente_novos" value="1" {% if filtros.somente_novos %}checked{% endif %}>
+      </p>
+      <p>
+        <label for="filtro-reducao">Somente redução de preço</label>
+        <input id="filtro-reducao" type="checkbox" name="somente_reducao" value="1" {% if filtros.somente_reducao %}checked{% endif %}>
+      </p>
+      <button type="submit">Filtrar</button>
+    </form>
+    {% for item in lista %}
+    <article>
+      <p>{{ item.fato }}</p>
+      {% if item.preco_anterior is not None %}
+      <p>{{ item.preco_anterior|unlocalize }}</p>
+      {% endif %}
+      <p>{{ item.preco_novo|unlocalize }}</p>
+      {% if item.diferenca is not None %}
+      <p>{{ item.diferenca|unlocalize }}</p>
+      {% endif %}
+      {% if item.percentual is not None %}
+      <p>{{ item.percentual|unlocalize }}</p>
+      {% endif %}
+      <p>{{ item.coletado_em|date:"d/m/Y" }}</p>
+      <a href="{{ item.anuncio.url }}">{{ item.anuncio.url }}</a>
+      <form method="post" action="/area/favoritos/">
+        {% csrf_token %}
+        <input type="hidden" name="anuncio" value="{{ item.anuncio.id }}">
+        <button type="submit">Favoritar</button>
+      </form>
+    </article>
+    {% endfor %}
+  </section>
+  <section aria-labelledby="favoritos">
+    <h2 id="favoritos">Favoritos</h2>
+    <ul>
+      {% for favorito in favoritos %}
+      <li>
+        <a href="{{ favorito.anuncio.url }}">{{ favorito.anuncio.url }}</a>
+        <form method="post" action="/area/favoritos/{{ favorito.id }}/remover/">
+          {% csrf_token %}
+          <button type="submit">Remover</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
   <section aria-labelledby="radares">
     <h2 id="radares">Radares</h2>
     <ul>
       {% for radar in radares %}
-      <li><a href="/area/radares/{{ radar.id }}/">{{ radar.rotulo }}</a></li>
+      <li>
+        <a href="/area/radares/{{ radar.id }}/">{{ radar.rotulo }}</a>
+        <form method="post" action="/area/radares/{{ radar.id }}/pesquisar/">
+          {% csrf_token %}
+          <button type="submit">Pesquisar</button>
+        </form>
+      </li>
       {% endfor %}
     </ul>
     <a href="/area/radares/novo/">Novo radar</a>
+    <a href="/area/alerta/">Aviso</a>
   </section>
   <form method="post" action="/sair/">
     {% csrf_token %}

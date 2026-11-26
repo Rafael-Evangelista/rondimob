@@ -58,6 +58,22 @@ def _apagar(ids):
     with _conectar_dono() as conn:
         for conta_id in ids:
             conn.execute(
+                "DELETE FROM coleta_envio WHERE conta_id = %s",
+                (conta_id,),
+            )
+            conn.execute(
+                "DELETE FROM radares_radarvisto WHERE conta_id = %s",
+                (conta_id,),
+            )
+            conn.execute(
+                "DELETE FROM radares_favorito WHERE conta_id = %s",
+                (conta_id,),
+            )
+            conn.execute(
+                "DELETE FROM radares_alerta WHERE conta_id = %s",
+                (conta_id,),
+            )
+            conn.execute(
                 "DELETE FROM contas_credito WHERE conta_id = %s",
                 (conta_id,),
             )
@@ -107,6 +123,98 @@ def _inserir_radar(conn, conta_id, cidade="Santo André"):
             (radar_id, cidade, conta_id),
         )
     return radar_id
+
+
+def _inserir_anuncio(conn, url):
+    anuncio_id = uuid.uuid4()
+    conn.execute(
+        """
+        INSERT INTO anuncios_anuncio (
+            id, fonte, identificador_externo, url, titulo, endereco, descricao,
+            preco, cidade, bairro, tipo, imobiliaria, coletado_em
+        ) VALUES (
+            %s, 'zap', %s, %s, '', '', '',
+            650000, 'santo andré', 'centro', 'apartamento', 'alfa', now()
+        )
+        """,
+        (anuncio_id, str(anuncio_id), url),
+    )
+    return anuncio_id
+
+
+def _inserir_visto(conn, conta_id, radar_id, anuncio_id):
+    visto_id = uuid.uuid4()
+    with conn.transaction():
+        conn.execute(
+            "SELECT set_config('app.conta_id', %s, true)",
+            (str(conta_id),),
+        )
+        conn.execute(
+            """
+            INSERT INTO radares_radarvisto (
+                id, fato, preco_novo, coletado_em, criado_em,
+                anuncio_id, conta_id, radar_id
+            ) VALUES (
+                %s, 'novo', 650000, now(), now(),
+                %s, %s, %s
+            )
+            """,
+            (visto_id, anuncio_id, conta_id, radar_id),
+        )
+    return visto_id
+
+
+def _inserir_favorito(conn, conta_id, anuncio_id):
+    favorito_id = uuid.uuid4()
+    with conn.transaction():
+        conn.execute(
+            "SELECT set_config('app.conta_id', %s, true)",
+            (str(conta_id),),
+        )
+        conn.execute(
+            """
+            INSERT INTO radares_favorito (id, anuncio_id, conta_id)
+            VALUES (%s, %s, %s)
+            """,
+            (favorito_id, anuncio_id, conta_id),
+        )
+    return favorito_id
+
+
+def _inserir_alerta(conn, conta_id, frequencia):
+    alerta_id = uuid.uuid4()
+    with conn.transaction():
+        conn.execute(
+            "SELECT set_config('app.conta_id', %s, true)",
+            (str(conta_id),),
+        )
+        conn.execute(
+            """
+            INSERT INTO radares_alerta (
+                id, aviso_novo, aviso_reducao, frequencia, conta_id
+            ) VALUES (%s, true, true, %s, %s)
+            """,
+            (alerta_id, frequencia, conta_id),
+        )
+    return alerta_id
+
+
+def _inserir_envio(conn, conta_id, anuncio_id, fato, preco):
+    envio_id = uuid.uuid4()
+    with conn.transaction():
+        conn.execute(
+            "SELECT set_config('app.conta_id', %s, true)",
+            (str(conta_id),),
+        )
+        conn.execute(
+            """
+            INSERT INTO coleta_envio (
+                id, fato, preco_novo, criado_em, anuncio_id, conta_id
+            ) VALUES (%s, %s, %s, now(), %s, %s)
+            """,
+            (envio_id, fato, preco, anuncio_id, conta_id),
+        )
+    return envio_id
 
 
 def _inserir(conn, nome, email):
@@ -534,7 +642,15 @@ class IsolamentoPolicyTests(TestCase):
             )
             self.assertEqual(
                 [linha[0] for linha in cursor.fetchall()],
-                ["contas_conta", "contas_credito", "radares_radar"],
+                [
+                    "coleta_envio",
+                    "contas_conta",
+                    "contas_credito",
+                    "radares_alerta",
+                    "radares_favorito",
+                    "radares_radar",
+                    "radares_radarvisto",
+                ],
             )
             cursor.execute(
                 """
@@ -807,6 +923,176 @@ class IsolamentoPolicyTests(TestCase):
         finally:
             conn.close()
             _apagar(ids)
+
+    def test_private_tables_hide_the_other_account(self):
+        _pular_sem_postgres(self)
+        tabelas = (
+            "coleta_envio",
+            "radares_alerta",
+            "radares_favorito",
+            "radares_radarvisto",
+        )
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT c.relrowsecurity
+                FROM pg_class c
+                JOIN pg_namespace n ON n.oid = c.relnamespace
+                WHERE n.nspname = 'public' AND c.relname = 'anuncios_anuncio'
+                """
+            )
+            self.assertEqual(cursor.fetchone()[0], False)
+        for tabela in tabelas:
+            with self.subTest(tabela=tabela):
+                self._politica_privada(tabela)
+        ids = []
+        anuncios = []
+        conn = _conectar_papel("rondimob_web")
+        try:
+            conta_a = _inserir(conn, "Ana", "visto-a@exemplo.com")
+            conta_b = _inserir(conn, "Bruno", "visto-b@exemplo.com")
+            ids.extend((conta_a, conta_b))
+            radar_a = _inserir_radar(conn, conta_a, "Santo André")
+            radar_b = _inserir_radar(conn, conta_b, "Diadema")
+            anuncio_a = _inserir_anuncio(conn, "https://exemplo.invalid/a")
+            anuncio_b = _inserir_anuncio(conn, "https://exemplo.invalid/b")
+            anuncios.extend((anuncio_a, anuncio_b))
+            _inserir_visto(conn, conta_a, radar_a, anuncio_a)
+            _inserir_visto(conn, conta_b, radar_b, anuncio_b)
+            _inserir_favorito(conn, conta_a, anuncio_a)
+            _inserir_favorito(conn, conta_b, anuncio_b)
+            _inserir_alerta(conn, conta_a, "diaria")
+            _inserir_alerta(conn, conta_b, "semanal")
+            _inserir_envio(conn, conta_a, anuncio_a, "novo", "650000")
+            _inserir_envio(conn, conta_b, anuncio_b, "reducao", "600000")
+            with conn.transaction():
+                conn.execute(
+                    "SELECT set_config('app.conta_id', %s, true)",
+                    (str(conta_a),),
+                )
+                self.assertEqual(
+                    conn.execute(
+                        "SELECT conta_id::text FROM radares_radarvisto"
+                    ).fetchall(),
+                    [(str(conta_a),)],
+                )
+                self.assertEqual(
+                    conn.execute(
+                        "SELECT conta_id::text FROM radares_favorito"
+                    ).fetchall(),
+                    [(str(conta_a),)],
+                )
+                self.assertEqual(
+                    conn.execute(
+                        "SELECT conta_id::text, frequencia FROM radares_alerta"
+                    ).fetchall(),
+                    [(str(conta_a), "diaria")],
+                )
+                self.assertEqual(
+                    conn.execute(
+                        "SELECT conta_id::text, fato FROM coleta_envio"
+                    ).fetchall(),
+                    [(str(conta_a), "novo")],
+                )
+                alteradas = conn.execute(
+                    "UPDATE radares_favorito SET anuncio_id = anuncio_id WHERE conta_id = %s",
+                    (conta_b,),
+                ).rowcount
+                self.assertEqual(alteradas, 0)
+            with conn.transaction():
+                self.assertEqual(
+                    conn.execute("SELECT id FROM radares_radarvisto").fetchall(),
+                    [],
+                )
+                self.assertEqual(
+                    conn.execute("SELECT id FROM coleta_envio").fetchall(),
+                    [],
+                )
+            worker = _conectar_papel("rondimob_worker")
+            try:
+                ids_diarios = worker.execute(
+                    "SELECT * FROM public.contas_com_aviso(%s)",
+                    ("diaria",),
+                ).fetchall()
+                self.assertEqual(ids_diarios, [(conta_a,)])
+                ids_semanais = worker.execute(
+                    "SELECT * FROM public.contas_com_aviso(%s)",
+                    ("semanal",),
+                ).fetchall()
+                self.assertEqual(ids_semanais, [(conta_b,)])
+            finally:
+                worker.close()
+        finally:
+            conn.close()
+            _apagar(ids)
+            if anuncios:
+                with _conectar_dono() as dono:
+                    for anuncio_id in anuncios:
+                        dono.execute(
+                            "DELETE FROM anuncios_anuncio WHERE id = %s",
+                            (anuncio_id,),
+                        )
+
+    def _politica_privada(self, tabela):
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT c.relrowsecurity, c.relforcerowsecurity
+                FROM pg_class c
+                JOIN pg_namespace n ON n.oid = c.relnamespace
+                WHERE n.nspname = 'public' AND c.relname = %s
+                """,
+                (tabela,),
+            )
+            self.assertEqual(cursor.fetchone(), (True, True))
+            cursor.execute(
+                """
+                SELECT pol.polname,
+                       pg_get_expr(pol.polqual, pol.polrelid),
+                       pg_get_expr(pol.polwithcheck, pol.polrelid)
+                FROM pg_policy pol
+                JOIN pg_class c ON c.oid = pol.polrelid
+                JOIN pg_namespace n ON n.oid = c.relnamespace
+                WHERE n.nspname = 'public' AND c.relname = %s
+                """,
+                (tabela,),
+            )
+            politicas = cursor.fetchall()
+        self.assertEqual(len(politicas), 1)
+        nome, usando, checagem = politicas[0]
+        self.assertEqual(nome, "conta_isola")
+        self.assertIn("app.conta_id", usando)
+        self.assertNotIn("app.login_email", usando)
+        self.assertIn("app.conta_id", checagem)
+        self.assertNotIn("app.login_email", checagem)
+        for papel in PAPEIS:
+            with _conectar_papel(papel) as conn:
+                dono = conn.execute(
+                    """
+                    SELECT pg_get_userbyid(c.relowner)
+                    FROM pg_class c
+                    JOIN pg_namespace n ON n.oid = c.relnamespace
+                    WHERE n.nspname = 'public' AND c.relname = %s
+                    """,
+                    (tabela,),
+                ).fetchone()[0]
+                privilegios = {
+                    linha[0]
+                    for linha in conn.execute(
+                        """
+                        SELECT privilege_type
+                        FROM information_schema.role_table_grants
+                        WHERE grantee = %s
+                          AND table_schema = 'public'
+                          AND table_name = %s
+                        """,
+                        (papel, tabela),
+                    ).fetchall()
+                }
+            self.assertNotEqual(dono, papel)
+            self.assertTrue(
+                {"SELECT", "INSERT", "UPDATE", "DELETE"} <= privilegios
+            )
 
     def test_login_sets_login_email_before_the_query(self):
         _pular_sem_postgres(self)
