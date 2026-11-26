@@ -22,6 +22,7 @@ class Anuncio(models.Model):
     bairro = models.CharField(max_length=255, blank=True, default="")
     tipo = models.CharField(max_length=64, blank=True, default="")
     imobiliaria = models.CharField(max_length=255, blank=True, default="")
+    imagens = models.JSONField(blank=True, null=True)
     coletado_em = models.DateTimeField()
 
     class Meta:

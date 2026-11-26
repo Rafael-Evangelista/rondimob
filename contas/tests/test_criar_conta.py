@@ -87,6 +87,37 @@ class CriarContaTests(TestCase):
         self.assertContains(area, "Casa ABCD Ltda")
         self.assertEqual(area.wsgi_request.user.pk, conta.pk)
 
+    def test_corretor_can_sign_up_without_creci(self):
+        response = self.client.post(
+            "/criar-conta/",
+            {**CORRETOR, "email": "sem-creci@exemplo.com", "creci": ""},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        conta = Conta.objects.get(email="sem-creci@exemplo.com")
+        self.assertEqual(conta.creci, "")
+        self.assertEqual(conta.nome, "Ana Lima")
+
+    def test_short_phone_does_not_create_a_row(self):
+        response = self.client.post(
+            "/criar-conta/",
+            {**CORRETOR, "telefone": "1234"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Informe o telefone com DDD.")
+        self.assertEqual(Conta.objects.count(), 0)
+
+    def test_invalid_email_does_not_create_a_row(self):
+        response = self.client.post(
+            "/criar-conta/",
+            {**CORRETOR, "email": "ana"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Informe um e-mail válido.")
+        self.assertEqual(Conta.objects.count(), 0)
+
     def test_creci_without_uf_does_not_create_a_row(self):
         for creci in ("123456", "SP", "123456-XX"):
             with self.subTest(creci=creci):

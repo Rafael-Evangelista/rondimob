@@ -1,10 +1,16 @@
 from django.urls import path
+from django.views.generic import RedirectView
 
 from contas import views
 from radares import views as radares_views
 
 urlpatterns = [
     path("", views.portal, name="portal"),
+    path(
+        "favicon.ico",
+        RedirectView.as_view(url="/static/contas/favicon.png", permanent=False),
+    ),
+    path("privacidade/", views.privacidade, name="privacidade"),
     path("criar-conta/", views.criar_conta, name="criar_conta"),
     path("area/", views.area, name="area"),
     path("area/radares/novo/", radares_views.novo, name="novo_radar"),

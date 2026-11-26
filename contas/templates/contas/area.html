@@ -1,10 +1,10 @@
 {% extends "contas/base.html" %}
-{% load l10n %}
+{% load l10n moeda %}
 
 {% block title %}Área do cliente — rondimob{% endblock %}
 
 {% block content %}
-<main>
+<main class="area">
   <h1>Área do cliente</h1>
   <p>{{ conta.nome_exibicao }}</p>
   {% if pesquisa_recusada %}
@@ -13,95 +13,139 @@
   {% if aviso_personalizado %}
   <p>O plano Personalizado é por contato.</p>
   {% endif %}
-  {% if plano_pago %}
-  <p>{{ nome_do_plano }}</p>
-  {% if pesquisas_restantes == 1 %}
-  <p>1 pesquisa restante</p>
-  {% else %}
-  <p>{{ pesquisas_restantes }} pesquisas restantes</p>
-  {% endif %}
-  {% if saldo_credito == 1 %}
-  <p>1 crédito</p>
-  {% else %}
-  <p>{{ saldo_credito }} créditos</p>
-  {% endif %}
-  <p>R$ 47 por 10 pesquisas</p>
-  <form method="post" action="/area/credito/">
-    {% csrf_token %}
-    <button type="submit">Recarregar</button>
-  </form>
-  <form method="post" action="/area/plano/">
-    {% csrf_token %}
-    <button type="submit" name="plano" value="padrao">Ativar Padrão</button>
-  </form>
-  <form method="post" action="/area/plano/">
-    {% csrf_token %}
-    <button type="submit" name="plano" value="plus">Ativar Plus</button>
-  </form>
-  <p>O plano Personalizado é por contato.</p>
-  {% elif trial_aberto %}
-  <p>Ative um plano para recarregar.</p>
-  {% if pesquisas_restantes == 1 %}
-  <p>1 pesquisa restante</p>
-  {% else %}
-  <p>{{ pesquisas_restantes }} pesquisas restantes</p>
-  {% endif %}
-  <p>Último dia aberto: {{ ultimo_dia|date:"d/m/Y" }}</p>
-  <form method="post" action="/area/plano/">
-    {% csrf_token %}
-    <button type="submit" name="plano" value="padrao">Ativar Padrão</button>
-  </form>
-  <form method="post" action="/area/plano/">
-    {% csrf_token %}
-    <button type="submit" name="plano" value="plus">Ativar Plus</button>
-  </form>
-  <p>O plano Personalizado é por contato.</p>
-  {% else %}
-  <p>Ative um plano para recarregar.</p>
-  <section aria-labelledby="planos">
-    <h2 id="planos">Planos</h2>
-    <article>
-      <h3>Grátis</h3>
-      <p>R$ 0</p>
-      <p>10 pesquisas em 14 dias</p>
-    </article>
-    <article>
-      <h3>Padrão</h3>
-      <p>R$ 97 por mês</p>
-      <p>30 pesquisas</p>
+  <section class="status">
+    {% if plano_pago %}
+    <p>{{ nome_do_plano }}</p>
+    {% if pesquisas_restantes == 1 %}
+    <p>1 pesquisa restante</p>
+    {% else %}
+    <p>{{ pesquisas_restantes }} pesquisas restantes</p>
+    {% endif %}
+    {% if saldo_credito == 1 %}
+    <p>1 crédito</p>
+    {% else %}
+    <p>{{ saldo_credito }} créditos</p>
+    {% endif %}
+    <p>R$ 47 por 10 pesquisas</p>
+    <div class="actions">
+      <form method="post" action="/area/credito/">
+        {% csrf_token %}
+        <button type="submit">Recarregar</button>
+      </form>
       <form method="post" action="/area/plano/">
         {% csrf_token %}
         <button type="submit" name="plano" value="padrao">Ativar Padrão</button>
       </form>
-    </article>
-    <article>
-      <h3>Plus</h3>
-      <p>R$ 197 por mês</p>
-      <p>100 pesquisas</p>
       <form method="post" action="/area/plano/">
         {% csrf_token %}
         <button type="submit" name="plano" value="plus">Ativar Plus</button>
       </form>
-    </article>
-    <article>
-      <h3>Personalizado</h3>
-      <p>sob consulta</p>
-      <p>O plano Personalizado é por contato.</p>
-    </article>
+    </div>
+    <p>O plano Personalizado é por contato.</p>
+    {% elif trial_aberto %}
+    <p>Ative um plano para recarregar.</p>
+    {% if pesquisas_restantes == 1 %}
+    <p>1 pesquisa restante</p>
+    {% else %}
+    <p>{{ pesquisas_restantes }} pesquisas restantes</p>
+    {% endif %}
+    <p>Último dia aberto: {{ ultimo_dia|date:"d/m/Y" }}</p>
+    <div class="actions">
+      <form method="post" action="/area/plano/">
+        {% csrf_token %}
+        <button type="submit" name="plano" value="padrao">Ativar Padrão</button>
+      </form>
+      <form method="post" action="/area/plano/">
+        {% csrf_token %}
+        <button type="submit" name="plano" value="plus">Ativar Plus</button>
+      </form>
+    </div>
+    <p>O plano Personalizado é por contato.</p>
+    {% else %}
+    <p>Ative um plano para recarregar.</p>
+    {% endif %}
+  </section>
+  {% if not plano_pago and not trial_aberto %}
+  <section aria-labelledby="planos">
+    <h2 id="planos">Planos</h2>
+    <div class="plans">
+      <article class="plan">
+        <h3>Grátis</h3>
+        <p>R$ 0</p>
+        <p>10 pesquisas em 14 dias</p>
+      </article>
+      <article class="plan">
+        <h3>Padrão</h3>
+        <p>R$ 97 por mês</p>
+        <p>30 pesquisas</p>
+        <form method="post" action="/area/plano/">
+          {% csrf_token %}
+          <button type="submit" name="plano" value="padrao">Ativar Padrão</button>
+        </form>
+      </article>
+      <article class="plan plus">
+        <h3>Plus</h3>
+        <p>R$ 197 por mês</p>
+        <p>100 pesquisas</p>
+        <form method="post" action="/area/plano/">
+          {% csrf_token %}
+          <button type="submit" name="plano" value="plus">Ativar Plus</button>
+        </form>
+      </article>
+      <article class="plan">
+        <h3>Personalizado</h3>
+        <p>sob consulta</p>
+        <p>O plano Personalizado é por contato.</p>
+      </article>
+    </div>
   </section>
   {% endif %}
   <section aria-labelledby="oportunidades">
     <h2 id="oportunidades">{% if mostrar_resultados %}Resultados{% else %}Oportunidades{% endif %}</h2>
-    <p>Novos: {{ novos }}</p>
-    <p>Reduções: {{ reducoes }}</p>
-    <p>Oportunidades: {{ oportunidades }}</p>
-    <form method="get" action="/area/">
+    <div class="counts">
+      <div class="count" aria-label="Novos: {{ novos }}">
+        <strong>{{ novos }}</strong>
+        Novos
+      </div>
+      <div class="count" aria-label="Reduções: {{ reducoes }}">
+        <strong>{{ reducoes }}</strong>
+        Reduções
+      </div>
+      <div class="count" aria-label="Oportunidades: {{ oportunidades }}">
+        <strong>{{ oportunidades }}</strong>
+        Oportunidades
+      </div>
+    </div>
+    {% if acervo_vazio %}
+    <p>Ainda não há anúncio coletado. A pesquisa só compara o radar com o que já está guardado.</p>
+    {% elif not lista %}
+    <p>Nenhum anúncio gravado combina com este radar.</p>
+    {% endif %}
+    <form class="filters" method="get" action="/area/">
       <p>
         <label for="filtro-radar">Radar</label>
         <select id="filtro-radar" name="radar">
           <option value="">Todos</option>
           {% for radar in radares %}
           <option value="{{ radar.id }}" {% if filtros.radar == radar.id|stringformat:"s" %}selected{% endif %}>{{ radar.rotulo }}</option>
+          {% endfor %}
+        </select>
+      </p>
+      <p>
+        <label for="filtro-fonte">Plataforma</label>
+        <select id="filtro-fonte" name="fonte">
+          <option value="">Todas</option>
+          {% for valor, rotulo in plataformas %}
+          <option value="{{ valor }}" {% if filtros.fonte|lower == valor %}selected{% endif %}>{{ rotulo }}</option>
+          {% endfor %}
+        </select>
+      </p>
+      <p>
+        <label for="filtro-imobiliaria">Imobiliária</label>
+        <select id="filtro-imobiliaria" name="imobiliaria">
+          <option value="">Todas</option>
+          {% for valor, rotulo in imobiliarias %}
+          <option value="{{ valor }}" {% if filtros.imobiliaria|lower == valor %}selected{% endif %}>{{ rotulo }}</option>
           {% endfor %}
         </select>
       </p>
@@ -144,31 +188,80 @@
       <button type="submit">Filtrar</button>
     </form>
     {% for item in lista %}
-    <article>
-      <p>{{ item.fato }}</p>
-      {% if item.preco_anterior is not None %}
-      <p>{{ item.preco_anterior|unlocalize }}</p>
+    <article class="listing">
+      {% if item.anuncio.imagens %}
+      <div class="carousel" data-carousel>
+        <div class="carousel-track">
+          {% for foto in item.anuncio.imagens %}
+          <img src="{{ foto }}" alt="{{ item.anuncio.titulo }}" loading="lazy">
+          {% endfor %}
+        </div>
+        {% if item.anuncio.imagens|length > 1 %}
+        <button type="button" class="carousel-nav prev" data-prev aria-label="Foto anterior">‹</button>
+        <button type="button" class="carousel-nav next" data-next aria-label="Próxima foto">›</button>
+        {% endif %}
+      </div>
       {% endif %}
-      <p>{{ item.preco_novo|unlocalize }}</p>
-      {% if item.diferenca is not None %}
-      <p>{{ item.diferenca|unlocalize }}</p>
-      {% endif %}
-      {% if item.percentual is not None %}
-      <p>{{ item.percentual|unlocalize }}</p>
-      {% endif %}
-      <p>{{ item.coletado_em|date:"d/m/Y" }}</p>
-      <a href="{{ item.anuncio.url }}">{{ item.anuncio.url }}</a>
-      <form method="post" action="/area/favoritos/">
-        {% csrf_token %}
-        <input type="hidden" name="anuncio" value="{{ item.anuncio.id }}">
-        <button type="submit">Favoritar</button>
-      </form>
+      <div class="listing-body">
+        <div class="listing-top">
+          <p>{{ item.fato }}</p>
+          <p class="origem">
+            <span class="portal-chip">{{ item.anuncio.fonte|nome_portal }}</span>
+            {% with casa=item.anuncio.imobiliaria|nome_agencia %}
+            {% if casa %}<span class="agencia-chip">Imobiliária {{ casa }}</span>{% endif %}
+            {% endwith %}
+          </p>
+          <p class="place">{{ item.anuncio.bairro }} · {{ item.anuncio.cidade }}</p>
+        </div>
+        {% if item.anuncio.titulo %}
+        <h3>{{ item.anuncio.titulo }}</h3>
+        {% endif %}
+        <p class="kind">{{ item.anuncio.tipo }}{% if item.anuncio.endereco %} · {{ item.anuncio.endereco }}{% endif %}</p>
+        <p class="listing-price">{{ item.preco_novo|reais }}</p>
+        {% if item.preco_anterior is not None or item.diferenca is not None or item.percentual is not None %}
+        <p class="delta">
+          {% if item.preco_anterior is not None %}Antes {{ item.preco_anterior|reais }}{% endif %}
+          {% if item.diferenca is not None %} · Diferença {{ item.diferenca|reais }}{% endif %}
+          {% if item.percentual is not None %} · {{ item.percentual|unlocalize }}%{% endif %}
+        </p>
+        {% endif %}
+        {% if item.diferenca is not None %}
+        <p class="sr">{{ item.diferenca|unlocalize }}</p>
+        {% endif %}
+        <ul class="specs">
+          {% if item.anuncio.area is not None %}<li>{{ item.anuncio.area|floatformat:"-2" }} m²</li>{% endif %}
+          {% if item.anuncio.quartos is not None %}<li>{{ item.anuncio.quartos }} quartos</li>{% endif %}
+          {% if item.anuncio.banheiros is not None %}<li>{{ item.anuncio.banheiros }} banheiros</li>{% endif %}
+          {% if item.anuncio.vagas is not None %}<li>{{ item.anuncio.vagas }} vagas</li>{% endif %}
+        </ul>
+        <p class="when">Coletado em {{ item.coletado_em|date:"d/m/Y" }}</p>
+        <div class="listing-actions">
+          <a class="btn" href="{{ item.anuncio.url }}">Ver anúncio original</a>
+          <a class="sr" href="{{ item.anuncio.url }}">{{ item.anuncio.url }}</a>
+          <form method="post" action="/area/favoritos/">
+            {% csrf_token %}
+            <input type="hidden" name="anuncio" value="{{ item.anuncio.id }}">
+            <button type="submit">Favoritar</button>
+          </form>
+        </div>
+      </div>
     </article>
     {% endfor %}
+    {% if pagina.has_other_pages %}
+    <nav class="pager" aria-label="Páginas dos anúncios">
+      {% if pagina.has_previous %}
+      <a class="btn quiet" href="/area/?{{ consulta_anterior }}">Anterior</a>
+      {% endif %}
+      <span aria-current="page">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+      {% if pagina.has_next %}
+      <a class="btn" href="/area/?{{ consulta_seguinte }}">Próxima</a>
+      {% endif %}
+    </nav>
+    {% endif %}
   </section>
   <section aria-labelledby="favoritos">
     <h2 id="favoritos">Favoritos</h2>
-    <ul>
+    <ul class="quiet-list">
       {% for favorito in favoritos %}
       <li>
         <a href="{{ favorito.anuncio.url }}">{{ favorito.anuncio.url }}</a>
@@ -182,23 +275,38 @@
   </section>
   <section aria-labelledby="radares">
     <h2 id="radares">Radares</h2>
-    <ul>
+    <ul class="quiet-list">
       {% for radar in radares %}
       <li>
-        <a href="/area/radares/{{ radar.id }}/">{{ radar.rotulo }}</a>
-        <form method="post" action="/area/radares/{{ radar.id }}/pesquisar/">
-          {% csrf_token %}
-          <button type="submit">Pesquisar</button>
-        </form>
+        <span class="radar-nome">{{ radar.rotulo }}</span>
+        <div class="radar-acoes">
+          <a class="btn quiet" href="/area/radares/{{ radar.id }}/">Editar</a>
+          <form method="post" action="/area/radares/{{ radar.id }}/pesquisar/">
+            {% csrf_token %}
+            <button type="submit">Pesquisar</button>
+          </form>
+        </div>
       </li>
       {% endfor %}
     </ul>
-    <a href="/area/radares/novo/">Novo radar</a>
-    <a href="/area/alerta/">Aviso</a>
+    <p class="actions">
+      <a class="btn" href="/area/radares/novo/">Novo radar</a>
+      <a class="btn" href="/area/alerta/">Aviso</a>
+    </p>
   </section>
-  <form method="post" action="/sair/">
-    {% csrf_token %}
-    <button type="submit">Sair</button>
-  </form>
 </main>
+<script>
+document.querySelectorAll("[data-carousel]").forEach(function (box) {
+  var track = box.querySelector(".carousel-track");
+  var anterior = box.querySelector("[data-prev]");
+  var proxima = box.querySelector("[data-next]");
+  if (!track || !anterior || !proxima) return;
+  anterior.addEventListener("click", function () {
+    track.scrollBy({ left: -track.clientWidth, behavior: "smooth" });
+  });
+  proxima.addEventListener("click", function () {
+    track.scrollBy({ left: track.clientWidth, behavior: "smooth" });
+  });
+});
+</script>
 {% endblock %}

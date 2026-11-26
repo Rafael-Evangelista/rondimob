@@ -78,6 +78,8 @@ The Viva Real task `coleta.tasks.coletar_viva_real` uses the queue `viva-real`. 
 
 The OLX task `coleta.tasks.coletar_olx` uses the queue `olx`. With no payload argument it reads `coleta/fixtures/olx-exemplo.json` and upserts that recorded listing. It does not call the site. A failure on one queue does not cancel the others. Live access waits until Rafael chooses how OLX may be read.
 
+`uv run python manage.py coletar_mercado` reads public QuintoAndar search pages for Santo André, São Bernardo do Campo, São Caetano do Sul and Diadema, and stores at least 200 sale listings with photos, price, address, size and rooms. It does not run inside the web request. ZAP, Viva Real and OLX returned 403 from this machine, so those three tasks stay on their fixture files.
+
 The notice is not mail. No email vendor is chosen and nothing is sent. `coleta.tasks.produzir_avisos` prints one stdout line whose link is the stored listing URL, the same kind of line as the password reset, and records that listing and fact only after the line is printed. The web request does not record it. Immediate notices are enqueued after an accepted search. Daily and weekly notices run from Celery beat: every day at 08:00 America/Sao_Paulo, and Monday at 08:00 America/Sao_Paulo. The beat process has to stay up:
 
 ```bash

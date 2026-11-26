@@ -33,6 +33,7 @@ def gravar(dados):
                 identificador_externo=dados["identificador_externo"],
                 preco=dados["preco"],
                 coletado_em=agora,
+                imagens=_imagens(dados),
                 **{campo: dados[campo] for campo in _CAMPOS},
             )
             Preco.objects.create(
@@ -43,10 +44,15 @@ def gravar(dados):
             return anuncio
         if anuncio.preco == dados["preco"]:
             anuncio.coletado_em = agora
-            anuncio.save(update_fields=["coletado_em"])
+            campos = ["coletado_em"]
+            if "imagens" in dados:
+                anuncio.imagens = _imagens(dados)
+                campos.append("imagens")
+            anuncio.save(update_fields=campos)
             return anuncio
         for campo in _CAMPOS:
             setattr(anuncio, campo, dados[campo])
+        anuncio.imagens = _imagens(dados) if "imagens" in dados else anuncio.imagens
         anuncio.preco = dados["preco"]
         anuncio.coletado_em = agora
         anuncio.save()
@@ -56,6 +62,13 @@ def gravar(dados):
             coletado_em=agora,
         )
         return anuncio
+
+
+def _imagens(dados):
+    fotos = dados.get("imagens") or []
+    if not isinstance(fotos, list):
+        return []
+    return [str(foto) for foto in fotos if str(foto or "").strip()]
 
 
 def _buscar(dados):

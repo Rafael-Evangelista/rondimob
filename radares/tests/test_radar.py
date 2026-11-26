@@ -268,6 +268,28 @@ class RadarFormTests(TestCase):
         self.assertContains(area, "Padrão")
 
 
+    def test_city_list_and_other_neighborhood(self):
+        conta = _criar(email="bairro@exemplo.com")
+        _entrar(self.client, conta)
+        pagina = self.client.get("/area/radares/novo/")
+        self.assertContains(pagina, "Santo André")
+        self.assertContains(pagina, "São Bernardo do Campo")
+        self.assertContains(pagina, "São Caetano do Sul")
+        self.assertContains(pagina, "Diadema")
+        self.assertContains(pagina, "Outro bairro")
+        resposta = self.client.post(
+            "/area/radares/novo/",
+            {"cidade": "Santo André", "bairro": "__outro__", "bairro_outro": "Jardim"},
+        )
+        self.assertRedirects(resposta, "/area/")
+        radar = Radar.objects.get()
+        self.assertEqual(radar.bairro, "jardim")
+        area = self.client.get("/area/")
+        self.assertContains(area, f'href="/area/radares/{radar.id}/"')
+        self.assertContains(area, "Editar")
+        self.assertContains(area, "Pesquisar")
+
+
 class MigracaoRadarTests(TestCase):
     def test_migration_isolates_only_the_radar_table(self):
         texto = Path("radares/migrations/0001_initial.py").read_text(encoding="utf-8")

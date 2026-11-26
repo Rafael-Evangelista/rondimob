@@ -3,11 +3,35 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% block title %}rondimob{% endblock %}</title>
+  <link rel="icon" href="{% static 'contas/favicon.png' %}" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'contas/portal.css' %}">
 </head>
 <body>
+  <header class="site-header">
+    <a class="brand" href="/">
+      <img src="{% static 'contas/logo.png' %}" alt="Rondimob">
+    </a>
+    <nav>
+      {% if request.user.is_authenticated %}
+      <form method="post" action="/sair/">
+        {% csrf_token %}
+        <button type="submit">Sair</button>
+      </form>
+      {% else %}
+      <a href="/criar-conta/">Criar conta</a>
+      <a href="/entrar/">Área do cliente</a>
+      {% endif %}
+    </nav>
+  </header>
   {% block content %}{% endblock %}
+  <footer class="site-footer">
+    <p>Santo André, São Bernardo do Campo, São Caetano do Sul e Diadema.</p>
+    <p><a href="/privacidade/">Política de privacidade</a></p>
+  </footer>
 </body>
 </html>

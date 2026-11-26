@@ -1,4 +1,5 @@
 import uuid
+from urllib.parse import urlparse
 
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
@@ -71,9 +72,9 @@ def favoritar(request):
         return redirect("entrar")
     anuncio_id = _uuid(request.POST.get("anuncio"))
     if anuncio_id is None or not _favorito_aceito(request.user, anuncio_id):
-        return redirect("area")
+        return redirect(_voltar_a_area(request))
     Favorito.objects.get_or_create(conta=request.user, anuncio_id=anuncio_id)
-    return redirect("area")
+    return redirect(_voltar_a_area(request))
 
 
 @require_POST
@@ -82,9 +83,23 @@ def remover_favorito(request, favorito_id):
         return redirect("entrar")
     favorito = Favorito.objects.filter(pk=favorito_id, conta=request.user).first()
     if favorito is None:
-        return redirect("area")
+        return redirect(_voltar_a_area(request))
     favorito.delete()
-    return redirect("area")
+    return redirect(_voltar_a_area(request))
+
+
+def _voltar_a_area(request):
+    """Keep the area page and its filters after a favorite change."""
+    partes = urlparse(request.META.get("HTTP_REFERER") or "")
+    if partes.scheme not in ("", "http", "https"):
+        return "/area/"
+    if partes.netloc and partes.netloc != request.get_host():
+        return "/area/"
+    if partes.path != "/area/":
+        return "/area/"
+    if not partes.query:
+        return "/area/"
+    return f"/area/?{partes.query}"
 
 
 def alerta(request):

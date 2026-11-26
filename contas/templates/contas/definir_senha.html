@@ -3,14 +3,14 @@
 {% block title %}Nova senha — rondimob{% endblock %}
 
 {% block content %}
-<main>
+<main class="sheet-page auth">
   <h1>Nova senha</h1>
   {% if invalido %}
     <p>{{ mensagem }}</p>
   {% else %}
-    <form method="post">
+    <form class="sheet" method="post">
       {% csrf_token %}
-      <p>
+      <p class="{% if form.senha.errors %}invalido{% endif %}">
         <label for="{{ form.senha.id_for_label }}">Senha</label>
         {{ form.senha }}
         {{ form.senha.errors }}

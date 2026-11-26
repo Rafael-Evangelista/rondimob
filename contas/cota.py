@@ -74,7 +74,7 @@ def nomes_de_radar(conta):
 def resultados_gravados(conta, filtros=None):
     """Stored facts for this account. Counts ignore a price rise."""
     from radares.models import RadarVisto
-    from radares.pesquisa import filtrar_vistos
+    from radares.pesquisa import filtrar_vistos, opcoes_de_filtro
 
     vistos = list(
         RadarVisto.objects.filter(conta=conta)
@@ -82,6 +82,7 @@ def resultados_gravados(conta, filtros=None):
         .order_by("-criado_em", "id")
     )
     lista = filtrar_vistos(vistos, filtros or {})
+    plataformas, imobiliarias = opcoes_de_filtro(vistos)
     oportunidades = {
         item.anuncio_id
         for item in vistos
@@ -92,6 +93,8 @@ def resultados_gravados(conta, filtros=None):
         "reducoes": sum(1 for item in vistos if item.fato == RadarVisto.FATO_REDUCAO),
         "oportunidades": len(oportunidades),
         "lista": lista,
+        "plataformas": plataformas,
+        "imobiliarias": imobiliarias,
     }
 
 

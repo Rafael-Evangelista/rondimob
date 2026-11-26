@@ -95,33 +95,80 @@ class CriarContaForm(forms.Form):
             "invalid_choice": MENSAGEM_TIPO,
         },
     )
-    nome = forms.CharField(label="Nome", required=False, max_length=255)
+    nome = forms.CharField(
+        label="Nome",
+        required=False,
+        max_length=255,
+        widget=forms.TextInput(
+            attrs={"autocomplete": "name", "data-obrigatorio": "1"}
+        ),
+    )
     email = forms.EmailField(
         label="E-mail",
         max_length=254,
-        error_messages={"required": "Informe o e-mail."},
+        widget=forms.EmailInput(attrs={"autocomplete": "email"}),
+        error_messages={
+            "required": "Informe o e-mail.",
+            "invalid": "Informe um e-mail válido.",
+        },
     )
-    telefone = forms.CharField(label="Telefone", required=False, max_length=40)
+    telefone = forms.CharField(
+        label="Telefone",
+        max_length=40,
+        widget=forms.TextInput(attrs={"inputmode": "tel", "autocomplete": "tel"}),
+        error_messages={"required": "Informe o telefone."},
+    )
     senha = forms.CharField(
         label="Senha",
         strip=False,
-        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+        widget=forms.PasswordInput(
+            attrs={"autocomplete": "new-password", "minlength": "8"}
+        ),
         error_messages={"required": "Informe a senha."},
     )
-    creci = forms.CharField(label="CRECI", required=False, max_length=64)
+    creci = forms.CharField(
+        label="CRECI",
+        required=False,
+        max_length=64,
+        widget=forms.TextInput(
+            attrs={"placeholder": "123456-SP", "data-sempre-opcional": "1"}
+        ),
+    )
     razao_social = forms.CharField(
         label="Razão social",
         required=False,
         max_length=255,
+        widget=forms.TextInput(
+            attrs={"autocomplete": "organization", "data-obrigatorio": "1"}
+        ),
     )
-    cnpj = forms.CharField(label="CNPJ", required=False, max_length=32)
-    responsavel = forms.CharField(label="Responsável", required=False, max_length=255)
+    cnpj = forms.CharField(
+        label="CNPJ",
+        required=False,
+        max_length=32,
+        widget=forms.TextInput(attrs={"inputmode": "numeric", "data-obrigatorio": "1"}),
+    )
+    responsavel = forms.CharField(
+        label="Responsável",
+        required=False,
+        max_length=255,
+        widget=forms.TextInput(attrs={"autocomplete": "name", "data-obrigatorio": "1"}),
+    )
 
     def clean_email(self):
         email = normalizar_email(self.cleaned_data.get("email"))
         if email and Conta.objects.filter(email=email).exists():
             raise forms.ValidationError(MENSAGEM_EMAIL_EM_USO)
         return email
+
+    def _validar_telefone(self, cleaned):
+        if "telefone" in self.errors:
+            return
+        digitos = re.sub(r"\D", "", cleaned.get("telefone") or "")
+        if len(digitos) < 10 or len(digitos) > 11:
+            self.add_error("telefone", "Informe o telefone com DDD.")
+            return
+        cleaned["telefone"] = digitos
 
     def _exigir_texto(self, campo, mensagem):
         if campo in self.errors:
@@ -138,20 +185,24 @@ class CriarContaForm(forms.Form):
         tipo = cleaned.get("tipo")
         if tipo == Conta.TIPO_CORRETOR:
             self._exigir_texto("nome", "Informe o nome.")
-            self._exigir_texto("telefone", "Informe o telefone.")
+            self._validar_telefone(cleaned)
             if "creci" not in self.errors:
-                creci = normalizar_creci(cleaned.get("creci"))
-                if creci is None:
-                    self.add_error("creci", MENSAGEM_CRECI)
+                bruto = (cleaned.get("creci") or "").strip()
+                if not bruto:
+                    cleaned["creci"] = ""
                 else:
-                    cleaned["creci"] = creci
+                    creci = normalizar_creci(bruto)
+                    if creci is None:
+                        self.add_error("creci", MENSAGEM_CRECI)
+                    else:
+                        cleaned["creci"] = creci
             cleaned["razao_social"] = ""
             cleaned["cnpj"] = ""
             cleaned["responsavel"] = ""
         elif tipo == Conta.TIPO_IMOBILIARIA:
             self._exigir_texto("razao_social", "Informe a razão social.")
             self._exigir_texto("responsavel", "Informe o responsável.")
-            self._exigir_texto("telefone", "Informe o telefone.")
+            self._validar_telefone(cleaned)
             if "cnpj" not in self.errors:
                 cnpj = normalizar_cnpj(cleaned.get("cnpj"))
                 if cnpj is None:
@@ -186,11 +237,20 @@ class CriarContaForm(forms.Form):
 
 
 class EntrarForm(forms.Form):
-    email = forms.EmailField(label="E-mail", max_length=254)
+    email = forms.EmailField(
+        label="E-mail",
+        max_length=254,
+        widget=forms.EmailInput(attrs={"autocomplete": "username"}),
+        error_messages={
+            "required": "Informe o e-mail.",
+            "invalid": "Informe um e-mail válido.",
+        },
+    )
     senha = forms.CharField(
         label="Senha",
         strip=False,
         widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
+        error_messages={"required": "Informe a senha."},
     )
 
     def clean_email(self):
@@ -198,7 +258,15 @@ class EntrarForm(forms.Form):
 
 
 class RecuperarSenhaForm(forms.Form):
-    email = forms.EmailField(label="E-mail", max_length=254)
+    email = forms.EmailField(
+        label="E-mail",
+        max_length=254,
+        widget=forms.EmailInput(attrs={"autocomplete": "email"}),
+        error_messages={
+            "required": "Informe o e-mail.",
+            "invalid": "Informe um e-mail válido.",
+        },
+    )
 
     def clean_email(self):
         return normalizar_email(self.cleaned_data.get("email"))
@@ -208,7 +276,9 @@ class DefinirSenhaForm(forms.Form):
     senha = forms.CharField(
         label="Senha",
         strip=False,
-        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+        widget=forms.PasswordInput(
+            attrs={"autocomplete": "new-password", "minlength": "8"}
+        ),
         error_messages={"required": "Informe a senha."},
     )
 

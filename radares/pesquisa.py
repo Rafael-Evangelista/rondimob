@@ -54,11 +54,48 @@ def agendar_aviso_imediato(conta):
     transaction.on_commit(enviar)
 
 
+_ORDEM_PORTAL = {"zap": 0, "viva-real": 1, "olx": 2, "quintoandar": 3}
+
+
+def _rotulo(nome):
+    return " ".join(parte[:1].upper() + parte[1:] for parte in (nome or "").split())
+
+
+def opcoes_de_filtro(vistos):
+    """Platforms and real agencies present in the stored rows."""
+    from contas.templatetags.moeda import nome_agencia, nome_portal
+
+    fontes = {
+        (visto.anuncio.fonte or "").strip().casefold()
+        for visto in vistos
+        if (visto.anuncio.fonte or "").strip()
+    }
+    agencias = {
+        (visto.anuncio.imobiliaria or "").strip().casefold()
+        for visto in vistos
+        if nome_agencia(visto.anuncio.imobiliaria)
+    }
+    portais = [
+        (fonte, nome_portal(fonte))
+        for fonte in sorted(
+            fontes,
+            key=lambda fonte: (_ORDEM_PORTAL.get(fonte, 99), nome_portal(fonte)),
+        )
+    ]
+    casas = [
+        (nome, _rotulo(nome_agencia(nome)))
+        for nome in sorted(agencias, key=lambda nome: _rotulo(nome_agencia(nome)))
+    ]
+    return portais, casas
+
+
 def filtrar_vistos(vistos, filtros):
     """Keep rows that match the area query. A blank value does not filter."""
     radar = str(filtros.get("radar") or "").strip()
     bairro = str(filtros.get("bairro") or "").strip().casefold()
     tipo = str(filtros.get("tipo") or "").strip().casefold()
+    fonte = str(filtros.get("fonte") or "").strip().casefold()
+    imobiliaria = str(filtros.get("imobiliaria") or "").strip().casefold()
     preco_min = _decimal(filtros.get("preco_min"))
     preco_max = _decimal(filtros.get("preco_max"))
     area_min = _decimal(filtros.get("area_min"))
@@ -74,6 +111,10 @@ def filtrar_vistos(vistos, filtros):
         if bairro and (anuncio.bairro or "").casefold() != bairro:
             continue
         if tipo and (anuncio.tipo or "").casefold() != tipo:
+            continue
+        if fonte and (anuncio.fonte or "").casefold() != fonte:
+            continue
+        if imobiliaria and (anuncio.imobiliaria or "").casefold() != imobiliaria:
             continue
         if preco_min is not None and visto.preco_novo < preco_min:
             continue

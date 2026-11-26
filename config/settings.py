@@ -155,4 +155,5 @@ CELERY_TASK_ROUTES = {
     "coleta.tasks.coletar_viva_real": {"queue": "viva-real"},
     "coleta.tasks.coletar_olx": {"queue": "olx"},
     "coleta.tasks.produzir_avisos": {"queue": "celery"},
+    "coleta.tasks.coletar_mercado": {"queue": "celery"},
 }

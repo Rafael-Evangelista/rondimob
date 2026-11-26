@@ -3,9 +3,9 @@
 {% block title %}Aviso — rondimob{% endblock %}
 
 {% block content %}
-<main>
+<main class="sheet-page">
   <h1>Aviso</h1>
-  <form method="post" action="/area/alerta/">
+  <form class="sheet" method="post" action="/area/alerta/">
     {% csrf_token %}
     <p>
       <label for="{{ form.aviso_novo.id_for_label }}">Anúncios novos</label>

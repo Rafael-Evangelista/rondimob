@@ -3,24 +3,26 @@
 {% block title %}Entrar — rondimob{% endblock %}
 
 {% block content %}
-<main>
+<main class="sheet-page auth">
   <h1>Entrar</h1>
-  <form method="post" action="/entrar/">
+  <form class="sheet" method="post" action="/entrar/">
     {% csrf_token %}
     {{ form.non_field_errors }}
-    <p>
+    <p class="{% if form.email.errors %}invalido{% endif %}">
       <label for="{{ form.email.id_for_label }}">E-mail</label>
       {{ form.email }}
       {{ form.email.errors }}
     </p>
-    <p>
+    <p class="{% if form.senha.errors %}invalido{% endif %}">
       <label for="{{ form.senha.id_for_label }}">Senha</label>
       {{ form.senha }}
       {{ form.senha.errors }}
     </p>
     <button type="submit">Entrar</button>
   </form>
-  <p><a href="/criar-conta/">Criar conta</a></p>
-  <p><a href="/recuperar-senha/">Esqueci a senha</a></p>
+  <p class="atalhos">
+    <a href="/criar-conta/">Criar conta</a>
+    <a href="/recuperar-senha/">Esqueci a senha</a>
+  </p>
 </main>
 {% endblock %}

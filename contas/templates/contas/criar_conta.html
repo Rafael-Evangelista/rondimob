@@ -3,51 +3,55 @@
 {% block title %}Criar conta — rondimob{% endblock %}
 
 {% block content %}
-<main>
+<main class="sheet-page auth">
   <h1>Criar conta</h1>
-  <form method="post" action="/criar-conta/">
+  <form class="sheet" method="post" action="/criar-conta/">
     {% csrf_token %}
-    <fieldset>
+    <fieldset class="tipo">
       <legend>Tipo de conta</legend>
       {{ form.tipo }}
       {{ form.tipo.errors }}
     </fieldset>
-    <p>
-      <label for="{{ form.nome.id_for_label }}">Nome</label>
-      {{ form.nome }}
-      {{ form.nome.errors }}
-    </p>
-    <p>
-      <label for="{{ form.razao_social.id_for_label }}">Razão social</label>
-      {{ form.razao_social }}
-      {{ form.razao_social.errors }}
-    </p>
-    <p>
-      <label for="{{ form.cnpj.id_for_label }}">CNPJ</label>
-      {{ form.cnpj }}
-      {{ form.cnpj.errors }}
-    </p>
-    <p>
-      <label for="{{ form.responsavel.id_for_label }}">Responsável</label>
-      {{ form.responsavel }}
-      {{ form.responsavel.errors }}
-    </p>
-    <p>
-      <label for="{{ form.creci.id_for_label }}">CRECI</label>
-      {{ form.creci }}
-      {{ form.creci.errors }}
-    </p>
-    <p>
+    <div class="grupo" data-tipo="corretor" {% if form.tipo.value == "imobiliaria" %}hidden{% endif %}>
+      <p class="{% if form.nome.errors %}invalido{% endif %}">
+        <label for="{{ form.nome.id_for_label }}">Nome</label>
+        {{ form.nome }}
+        {{ form.nome.errors }}
+      </p>
+      <p class="{% if form.creci.errors %}invalido{% endif %}">
+        <label for="{{ form.creci.id_for_label }}">CRECI <span class="opcional">opcional</span></label>
+        {{ form.creci }}
+        {{ form.creci.errors }}
+      </p>
+    </div>
+    <div class="grupo" data-tipo="imobiliaria" {% if form.tipo.value != "imobiliaria" %}hidden{% endif %}>
+      <p class="{% if form.razao_social.errors %}invalido{% endif %}">
+        <label for="{{ form.razao_social.id_for_label }}">Razão social</label>
+        {{ form.razao_social }}
+        {{ form.razao_social.errors }}
+      </p>
+      <p class="{% if form.cnpj.errors %}invalido{% endif %}">
+        <label for="{{ form.cnpj.id_for_label }}">CNPJ</label>
+        {{ form.cnpj }}
+        {{ form.cnpj.errors }}
+      </p>
+      <p class="{% if form.responsavel.errors %}invalido{% endif %}">
+        <label for="{{ form.responsavel.id_for_label }}">Responsável</label>
+        {{ form.responsavel }}
+        {{ form.responsavel.errors }}
+      </p>
+    </div>
+    <p class="{% if form.email.errors %}invalido{% endif %}">
       <label for="{{ form.email.id_for_label }}">E-mail</label>
       {{ form.email }}
       {{ form.email.errors }}
     </p>
-    <p>
+    <p class="{% if form.telefone.errors %}invalido{% endif %}">
       <label for="{{ form.telefone.id_for_label }}">Telefone</label>
       {{ form.telefone }}
       {{ form.telefone.errors }}
     </p>
-    <p>
+    <p class="{% if form.senha.errors %}invalido{% endif %}">
       <label for="{{ form.senha.id_for_label }}">Senha</label>
       {{ form.senha }}
       {{ form.senha.errors }}
@@ -55,4 +59,26 @@
     <button type="submit">Criar conta</button>
   </form>
 </main>
+<script>
+(function () {
+  var form = document.querySelector("main.auth form");
+  if (!form) return;
+  var grupos = form.querySelectorAll("[data-tipo]");
+  function aplicar() {
+    var marcado = form.querySelector('input[name="tipo"]:checked');
+    var escolhido = marcado ? marcado.value : "corretor";
+    grupos.forEach(function (grupo) {
+      var mostra = grupo.getAttribute("data-tipo") === escolhido;
+      grupo.hidden = !mostra;
+      grupo.querySelectorAll("input").forEach(function (campo) {
+        campo.required = mostra && campo.dataset.obrigatorio === "1";
+      });
+    });
+  }
+  form.querySelectorAll('input[name="tipo"]').forEach(function (radio) {
+    radio.addEventListener("change", aplicar);
+  });
+  aplicar();
+})();
+</script>
 {% endblock %}

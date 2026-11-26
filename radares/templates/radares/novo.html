@@ -3,9 +3,9 @@
 {% block title %}{{ titulo }} — rondimob{% endblock %}
 
 {% block content %}
-<main>
+<main class="sheet-page">
   <h1>{{ titulo }}</h1>
-  <form method="post" action="{{ acao }}">
+  <form class="sheet" method="post" action="{{ acao }}">
     {% csrf_token %}
     <p>
       <label for="{{ form.imobiliaria.id_for_label }}">Imobiliária anunciante</label>
@@ -18,9 +18,19 @@
       {{ form.cidade.errors }}
     </p>
     <p>
-      <label for="{{ form.bairro.id_for_label }}">Bairro</label>
-      {{ form.bairro }}
+      <label for="id_bairro">Bairro</label>
+      <select id="id_bairro" name="bairro">
+        <option value="" {% if not form.bairro_escolhido %}selected{% endif %}>Qualquer bairro</option>
+        {% for cidade, nome, rotulo in form.bairros %}
+        <option value="{{ nome }}" data-cidade="{{ cidade }}" {% if form.bairro_escolhido == nome %}selected{% endif %}>{{ rotulo }}</option>
+        {% endfor %}
+        <option value="__outro__" {% if form.bairro_escolhido == "__outro__" %}selected{% endif %}>Outro bairro</option>
+      </select>
       {{ form.bairro.errors }}
+    </p>
+    <p id="bairro-outro" {% if form.bairro_escolhido != "__outro__" %}hidden{% endif %}>
+      <label for="id_bairro_outro">Outro bairro</label>
+      <input id="id_bairro_outro" name="bairro_outro" value="{{ form.bairro_outro }}">
     </p>
     <p>
       <label for="{{ form.tipo.id_for_label }}">Tipo</label>
@@ -60,4 +70,38 @@
     <button type="submit">{{ botao }}</button>
   </form>
 </main>
+<script>
+(function () {
+  var cidade = document.getElementById("id_cidade");
+  var bairro = document.getElementById("id_bairro");
+  var bloco = document.getElementById("bairro-outro");
+  var livre = document.getElementById("id_bairro_outro");
+  if (!cidade || !bairro || !bloco || !livre) return;
+
+  function filtrar() {
+    var atual = cidade.value;
+    Array.prototype.forEach.call(bairro.options, function (opcao) {
+      var dona = opcao.getAttribute("data-cidade");
+      if (!dona) return;
+      opcao.hidden = Boolean(atual) && dona !== atual;
+    });
+    var marcada = bairro.options[bairro.selectedIndex];
+    if (marcada && marcada.hidden) bairro.value = "";
+  }
+
+  function outro() {
+    var aberto = bairro.value === "__outro__";
+    bloco.hidden = !aberto;
+    if (!aberto) livre.value = "";
+  }
+
+  cidade.addEventListener("change", function () {
+    filtrar();
+    outro();
+  });
+  bairro.addEventListener("change", outro);
+  filtrar();
+  outro();
+})();
+</script>
 {% endblock %}

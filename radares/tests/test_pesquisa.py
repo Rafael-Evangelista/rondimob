@@ -296,9 +296,22 @@ class PesquisaTests(TestCase):
             url="https://exemplo.invalid/casa",
             bairro="jardim",
             tipo="casa",
+            fonte="olx",
+            imobiliaria="Beta",
             preco=Decimal("900000.00"),
             area=Decimal("120.00"),
             quartos=4,
+        )
+        portal = _anuncio(
+            identificador_externo="ext-portal",
+            url="https://exemplo.invalid/portal",
+            fonte="quintoandar",
+            imobiliaria="quintoandar",
+            bairro="campestre",
+            tipo="apartamento",
+            preco=Decimal("700000.00"),
+            area=Decimal("40.00"),
+            quartos=2,
         )
         self.client.post(f"/area/radares/{radar.id}/pesquisar/")
         casa.preco = Decimal("800000.00")
@@ -336,6 +349,24 @@ class PesquisaTests(TestCase):
         por_radar = self.client.get("/area/", {"radar": str(outro_radar.id)})
         self.assertContains(por_radar, centro.url)
         self.assertNotContains(por_radar, casa.url)
+        por_fonte = self.client.get("/area/", {"fonte": "OLX"})
+        self.assertContains(por_fonte, casa.url)
+        self.assertNotContains(por_fonte, centro.url)
+        self.assertContains(por_fonte, 'value="olx" selected')
+        self.assertContains(por_fonte, "QuintoAndar")
+        por_agencia = self.client.get("/area/", {"imobiliaria": "beta"})
+        self.assertContains(por_agencia, casa.url)
+        self.assertNotContains(por_agencia, centro.url)
+        self.assertNotContains(por_agencia, portal.url)
+        self.assertContains(por_agencia, 'value="beta" selected')
+        bloco_agencia = (
+            por_agencia.content.decode()
+            .split('id="filtro-imobiliaria"', 1)[1]
+            .split("</select>", 1)[0]
+        )
+        self.assertNotIn("quintoandar", bloco_agencia)
+        self.assertIn("Alfa", bloco_agencia)
+        self.assertIn("Beta", bloco_agencia)
         so_novos = self.client.get("/area/", {"somente_novos": "1"})
         self.assertContains(so_novos, "<p>novo</p>")
         self.assertNotContains(so_novos, "<p>reducao</p>")
@@ -351,6 +382,7 @@ class PesquisaTests(TestCase):
         self.assertContains(area, "Novos: 0")
         self.assertContains(area, "Reduções: 0")
         self.assertContains(area, "Oportunidades: 0")
+        self.assertContains(area, "Nenhum anúncio gravado combina com este radar.")
         self.assertNotContains(area, "<article>")
         self.assertNotContains(area, centro.url)
         self.assertNotContains(area, casa.url)
@@ -493,3 +525,68 @@ class AlertaTests(TestCase):
         )
         self.assertEqual(Envio.objects.count(), 0)
         self.assertContains(bloqueado, 'value="imediato" selected')
+
+
+class PaginacaoTests(TestCase):
+    def test_area_splits_found_listings_and_keeps_the_totals(self):
+        conta = _criar(email="pagina@exemplo.com")
+        _entrar(self.client, conta)
+        radar = _radar(conta)
+        for indice in range(14):
+            anuncio = _anuncio(
+                identificador_externo=f"ext-{indice}",
+                url=f"https://exemplo.invalid/anuncio/{indice}",
+                bairro="vila" if indice == 0 else "centro",
+            )
+            RadarVisto.objects.create(
+                conta=conta,
+                radar=radar,
+                anuncio=anuncio,
+                fato=RadarVisto.FATO_NOVO,
+                preco_novo=anuncio.preco,
+                coletado_em=anuncio.coletado_em,
+                criado_em=datetime(2026, 3, 1, 0, indice, tzinfo=timezone.utc),
+            )
+
+        primeira = self.client.get("/area/")
+        self.assertContains(primeira, "Novos: 14")
+        self.assertContains(primeira, "Página 1 de 2")
+        self.assertContains(primeira, ">Próxima</a>")
+        self.assertNotContains(primeira, ">Anterior</a>")
+        self.assertContains(primeira, "https://exemplo.invalid/anuncio/13")
+        self.assertNotContains(primeira, "https://exemplo.invalid/anuncio/0")
+        self.assertEqual(primeira.content.count(b'class="listing"'), 12)
+        self.assertNotContains(primeira, "recusada=1")
+
+        segunda = self.client.get("/area/?pagina=2&bairro=centro&recusada=1")
+        self.assertContains(segunda, "Página 2 de 2")
+        self.assertContains(segunda, 'href="/area/?bairro=centro&amp;pagina=1"')
+        self.assertContains(segunda, ">Anterior</a>")
+        self.assertNotContains(segunda, ">Próxima</a>")
+        self.assertNotContains(segunda, "recusada=1")
+        self.assertContains(segunda, "https://exemplo.invalid/anuncio/1")
+        self.assertNotContains(segunda, "https://exemplo.invalid/anuncio/13")
+        self.assertNotContains(segunda, "https://exemplo.invalid/anuncio/0")
+        self.assertContains(segunda, "Novos: 14")
+
+        so_vila = self.client.get("/area/?bairro=vila")
+        self.assertContains(so_vila, "https://exemplo.invalid/anuncio/0")
+        self.assertNotContains(so_vila, "Página 1 de")
+        self.assertEqual(so_vila.content.count(b'class="listing"'), 1)
+
+        invalida = self.client.get("/area/?pagina=0")
+        self.assertContains(invalida, "Página 1 de 2")
+        self.assertRedirects(
+            self.client.post(
+                "/area/favoritos/",
+                {
+                    "anuncio": str(
+                        RadarVisto.objects.get(
+                            anuncio__identificador_externo="ext-1"
+                        ).anuncio_id
+                    )
+                },
+                HTTP_REFERER="http://testserver/area/?bairro=centro&pagina=2",
+            ),
+            "/area/?bairro=centro&pagina=2",
+        )

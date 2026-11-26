@@ -3,14 +3,14 @@
 {% block title %}Recuperar senha — rondimob{% endblock %}
 
 {% block content %}
-<main>
+<main class="sheet-page auth">
   <h1>Recuperar senha</h1>
   {% if confirmado %}
     <p>Se houver uma conta com esse e-mail, o pedido de nova senha foi registrado.</p>
   {% else %}
-    <form method="post" action="/recuperar-senha/">
+    <form class="sheet" method="post" action="/recuperar-senha/">
       {% csrf_token %}
-      <p>
+      <p class="{% if form.email.errors %}invalido{% endif %}">
         <label for="{{ form.email.id_for_label }}">E-mail</label>
         {{ form.email }}
         {{ form.email.errors }}

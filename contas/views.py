@@ -1,12 +1,14 @@
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.tokens import PasswordResetTokenGenerator
 from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.shortcuts import redirect, render
 from django.utils.encoding import force_str
 from django.utils.http import urlsafe_base64_decode
 from django.views.decorators.http import require_POST
 
+from anuncios.models import Anuncio
 from contas.cota import (
     ativar_plano as gravar_plano,
     nome_do_plano,
@@ -32,10 +34,33 @@ from radares.models import Favorito, Radar
 
 MENSAGEM_LOGIN = "E-mail ou senha incorretos."
 MENSAGEM_LINK_INVALIDO = "Este link não vale mais."
+POR_PAGINA = 12
+_CHAVES_DA_CONSULTA = (
+    "radar",
+    "bairro",
+    "fonte",
+    "imobiliaria",
+    "preco_min",
+    "preco_max",
+    "tipo",
+    "quartos",
+    "area_min",
+    "area_max",
+    "somente_novos",
+    "somente_reducao",
+)
 
 
 def portal(request):
-    return render(request, "contas/portal.html")
+    return render(
+        request,
+        "contas/portal.html",
+        {"acervo": Anuncio.objects.count()},
+    )
+
+
+def privacidade(request):
+    return render(request, "contas/privacidade.html")
 
 
 def entrar(request):
@@ -90,11 +115,46 @@ def criar_conta(request):
     return render(request, "contas/criar_conta.html", {"form": form})
 
 
+def _numero_da_pagina(valor):
+    try:
+        numero = int(valor)
+    except (TypeError, ValueError):
+        return 1
+    if numero < 1:
+        return 1
+    return numero
+
+
+def _pagina_de_anuncios(request, lista):
+    numero = _numero_da_pagina(request.GET.get("pagina"))
+    pagina = Paginator(lista, POR_PAGINA).get_page(numero)
+    anterior = ""
+    seguinte = ""
+    if pagina.has_previous():
+        anterior = _consulta_da_pagina(request, pagina.previous_page_number())
+    if pagina.has_next():
+        seguinte = _consulta_da_pagina(request, pagina.next_page_number())
+    return pagina, anterior, seguinte
+
+
+def _consulta_da_pagina(request, numero):
+    params = request.GET.copy()
+    limpa = params.__class__(mutable=True)
+    for chave in _CHAVES_DA_CONSULTA:
+        if chave in params:
+            limpa.setlist(chave, params.getlist(chave))
+    limpa["pagina"] = numero
+    return limpa.urlencode()
+
+
 def area(request, aviso_personalizado=False):
     if not request.user.is_authenticated:
         return redirect("entrar")
     conta = request.user
     gravados = resultados_gravados(conta, request.GET)
+    pagina, consulta_anterior, consulta_seguinte = _pagina_de_anuncios(
+        request, gravados["lista"]
+    )
     contexto = {
         "conta": conta,
         "aviso_personalizado": aviso_personalizado,
@@ -103,13 +163,19 @@ def area(request, aviso_personalizado=False):
         "novos": gravados["novos"],
         "reducoes": gravados["reducoes"],
         "oportunidades": gravados["oportunidades"],
-        "lista": gravados["lista"],
+        "lista": pagina,
+        "pagina": pagina,
+        "consulta_anterior": consulta_anterior,
+        "consulta_seguinte": consulta_seguinte,
         "favoritos": Favorito.objects.filter(conta=conta)
         .select_related("anuncio")
         .order_by("id"),
         "pesquisa_recusada": request.GET.get("recusada") == "1",
+        "acervo_vazio": not Anuncio.objects.exists(),
         "mostrar_resultados": False,
         "filtros": request.GET,
+        "plataformas": gravados["plataformas"],
+        "imobiliarias": gravados["imobiliarias"],
     }
     if contexto["plano_pago"]:
         restantes = pesquisas_restantes(conta)

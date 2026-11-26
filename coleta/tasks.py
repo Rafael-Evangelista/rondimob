@@ -68,6 +68,21 @@ def coletar_olx(payloads=None):
     return len(itens)
 
 
+@shared_task(name="coleta.tasks.coletar_mercado", queue="celery")
+def coletar_mercado(meta=200):
+    """Store public ABCD sale listings. A failure here does not touch the other queues."""
+    from coleta.mercado import coletar_mercado as gravar_mercado
+
+    try:
+        total = gravar_mercado(meta=meta)
+    except Exception as exc:
+        logger.error("coleta mercado falha: %s", exc)
+        print(f"coleta mercado falha: {exc}", flush=True)
+        return None
+    print(f"coleta mercado gravou {total}", flush=True)
+    return total
+
+
 @shared_task(name="coleta.tasks.produzir_avisos", queue="celery")
 def produzir_avisos(conta_id=None, frequencia=None):
     """Print one line per pending fact, then record it. One transaction per account."""

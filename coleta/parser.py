@@ -33,6 +33,7 @@ def analisar(payload, fonte):
         "bairro": _texto(payload.get("bairro")),
         "tipo": _texto(payload.get("tipo")),
         "imobiliaria": _texto(payload.get("imobiliaria")),
+        "imagens": _imagens(payload.get("imagens")),
     }
 
 
@@ -92,6 +93,19 @@ def _inteiro(valor):
         return int(str(valor).strip())
     except (TypeError, ValueError) as exc:
         raise ErroDePayload("número inválido") from exc
+
+
+def _imagens(valor):
+    if not isinstance(valor, list):
+        return []
+    fotos = []
+    for item in valor:
+        foto = str(item or "").strip()
+        if foto.startswith("https://") or foto.startswith("http://"):
+            fotos.append(foto)
+        if len(fotos) == 8:
+            break
+    return fotos
 
 
 def _area(valor):

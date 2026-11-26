@@ -50,6 +50,15 @@ class PortalTests(TestCase):
         self.assertContains(response, "R$ 47 por 10 pesquisas")
         self.assertNotIn("sessionid", response.cookies)
 
+    def test_privacy_page_is_public(self):
+        response = self.client.get("/privacidade/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Política de privacidade")
+        self.assertContains(response, "Nesta versão nenhum serviço de e-mail é usado.")
+        self.assertContains(response, 'href="/privacidade/"')
+        self.assertNotIn("sessionid", response.cookies)
+
     def test_unknown_path_returns_framework_404(self):
         response = self.client.get("/caminho-que-nao-existe/")
 
@@ -80,13 +89,13 @@ class PortalTests(TestCase):
         css = Path(css_path).read_text(encoding="utf-8").lower()
 
         self.assertIn("color-scheme: light only", css)
-        self.assertIn("background: white", css)
-        self.assertIn("color: black", css)
-        self.assertNotIn("#", css)
+        self.assertIn("#f6f1e7", css)
+        self.assertIn("#0f2a4a", css)
+        self.assertIn("#c9a24d", css)
         self.assertNotIn("prefers-color-scheme: dark", css)
         self.assertNotRegex(css, r"color-scheme:\s*dark")
 
-        for path in ("/", "/entrar/", "/criar-conta/", "/recuperar-senha/"):
+        for path in ("/", "/entrar/", "/criar-conta/", "/recuperar-senha/", "/privacidade/"):
             response = self.client.get(path)
             self.assertEqual(response.status_code, 200)
             self.assertContains(response, STYLESHEET)

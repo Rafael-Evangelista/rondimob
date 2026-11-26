@@ -29,6 +29,28 @@ def _texto(valor):
     return (valor or "").strip().casefold()
 
 
+def listar_bairros():
+    """Neighborhoods already stored, grouped by the canonical ABCD city."""
+    from anuncios.models import Anuncio
+
+    vistos = set()
+    consulta = (
+        Anuncio.objects.exclude(bairro="")
+        .values_list("cidade", "bairro")
+        .distinct()
+    )
+    for cidade, bairro in consulta:
+        canonica = _CIDADES.get(_chave(cidade))
+        nome = _texto(bairro)
+        if canonica and nome:
+            vistos.add((canonica, nome, rotulo_bairro(nome)))
+    return sorted(vistos, key=lambda par: (par[0], par[2]))
+
+
+def rotulo_bairro(nome):
+    return " ".join(parte[:1].upper() + parte[1:] for parte in (nome or "").split())
+
+
 class RadarForm(forms.ModelForm):
     class Meta:
         model = Radar
@@ -71,12 +93,50 @@ class RadarForm(forms.ModelForm):
             self.fields[nome].localize = False
         for nome in ("imobiliaria", "bairro", "tipo"):
             self.fields[nome].required = False
+        self.fields["cidade"].widget = forms.Select(
+            choices=[
+                ("", "Escolha a cidade"),
+                ("Santo André", "Santo André"),
+                ("São Bernardo do Campo", "São Bernardo do Campo"),
+                ("São Caetano do Sul", "São Caetano do Sul"),
+                ("Diadema", "Diadema"),
+            ]
+        )
+        self.bairros = listar_bairros()
+        self._marcar_bairro()
+
+    def _marcar_bairro(self):
+        nomes = {nome for _, nome, _rotulo in self.bairros}
+        if self.is_bound:
+            escolhido = self.data.get("bairro") or ""
+            if escolhido == "__outro__":
+                self.bairro_escolhido = "__outro__"
+                self.bairro_outro = self.data.get("bairro_outro") or ""
+                return
+            self.bairro_escolhido = escolhido
+            self.bairro_outro = ""
+            return
+        atual = ""
+        if self.instance is not None and self.instance.pk:
+            atual = self.instance.bairro or ""
+        if atual and atual not in nomes:
+            self.bairro_escolhido = "__outro__"
+            self.bairro_outro = atual
+            return
+        self.bairro_escolhido = atual
+        self.bairro_outro = ""
 
     def clean_imobiliaria(self):
         return _texto(self.cleaned_data.get("imobiliaria"))
 
     def clean_bairro(self):
-        return _texto(self.cleaned_data.get("bairro"))
+        bruto = self.cleaned_data.get("bairro") or ""
+        if bruto == "__outro__":
+            livre = (self.data.get("bairro_outro") or "").strip()
+            if not livre:
+                raise ValidationError("Informe o outro bairro.")
+            return _texto(livre)
+        return _texto(bruto)
 
     def clean_tipo(self):
         return _texto(self.cleaned_data.get("tipo"))

@@ -1,53 +1,107 @@
 {% extends "contas/base.html" %}
 
-{% block title %}Produtos e planos — rondimob{% endblock %}
+{% block title %}rondimob{% endblock %}
 
 {% block content %}
-<header>
-  <p>rondimob</p>
-  <nav>
-    <a href="/criar-conta/">Criar conta</a>
-    <a href="/entrar/">Área do cliente</a>
-  </nav>
-</header>
 <main>
-  <h1>Preços do mercado imobiliário no ABCD, em um só lugar</h1>
-  <p>O rondimob monitora preços por região e imobiliárias concorrentes no ABCD, em um só lugar.</p>
+  <section class="hero">
+    <div>
+      <p class="eyebrow">ABCD</p>
+      <h1>Preços do mercado imobiliário no ABCD, em um só lugar</h1>
+      <p>O rondimob monitora preços por região e imobiliárias concorrentes no ABCD, em um só lugar.</p>
+      <a class="btn" href="/criar-conta/">Começar</a>
+    </div>
+    <aside class="city-panel">
+      <p class="eyebrow">Onde a pesquisa olha</p>
+      <p>Santo André</p>
+      <p>São Bernardo do Campo</p>
+      <p>São Caetano do Sul</p>
+      <p>Diadema</p>
+      <p class="note">A pesquisa roda sobre o que já foi coletado. Ela não varre a internet na hora.</p>
+      {% if acervo %}
+      <p class="note">{{ acervo }} anúncios já coletados no ABCD.</p>
+      {% endif %}
+    </aside>
+  </section>
 
-  <section aria-labelledby="produtos">
-    <h2 id="produtos">Produtos</h2>
+  <section>
+    <h2>Como funciona</h2>
+    <div class="steps">
+      <article class="step">
+        <div class="num">1</div>
+        <h3>Crie o radar</h3>
+        <p>Cidade, bairro, tipo, preço e tamanho. Um radar é um filtro salvo da sua conta.</p>
+      </article>
+      <article class="step">
+        <div class="num">2</div>
+        <h3>Pesquise o que já está guardado</h3>
+        <p>Cada pesquisa compara o radar com os anúncios já coletados e gasta uma cota.</p>
+      </article>
+      <article class="step">
+        <div class="num">3</div>
+        <h3>Veja o que mudou</h3>
+        <p>Anúncio novo e queda de preço entram como oportunidade. Alta de preço fica registrada.</p>
+      </article>
+    </div>
+  </section>
+
+  <section>
+    <h2>O que o card mostra</h2>
+    <div class="steps">
+      <article class="step">
+        <h3>Fotos</h3>
+        <p>Um carrossel com as imagens do anúncio, quando a coleta guardou alguma.</p>
+      </article>
+      <article class="step">
+        <h3>Preço e data</h3>
+        <p>O preço de agora, a queda ou a alta, e o dia em que o anúncio foi coletado.</p>
+      </article>
+      <article class="step">
+        <h3>O imóvel</h3>
+        <p>Endereço, bairro, cidade, tipo, tamanho, quartos, banheiros, vagas e o link do anúncio original.</p>
+      </article>
+    </div>
+  </section>
+
+  <section>
+    <h2>Produtos</h2>
     <ul>
       <li>Monitoramento de preços por região no ABCD</li>
       <li>Monitoramento de imobiliárias concorrentes no ABCD</li>
     </ul>
   </section>
 
-  <section aria-labelledby="planos">
-    <h2 id="planos">Planos</h2>
-    <article>
-      <h3>Grátis</h3>
-      <p>R$ 0</p>
-      <p>10 pesquisas em 14 dias</p>
-    </article>
-    <article>
-      <h3>Padrão</h3>
-      <p>R$ 97 por mês</p>
-      <p>30 pesquisas</p>
-    </article>
-    <article>
-      <h3>Plus</h3>
-      <p>R$ 197 por mês</p>
-      <p>100 pesquisas</p>
-    </article>
-    <article>
-      <h3>Personalizado</h3>
-      <p>sob consulta</p>
-    </article>
+  <section>
+    <h2>Planos</h2>
+    <div class="plans">
+      <article class="plan">
+        <h3>Grátis</h3>
+        <p class="price">R$ 0</p>
+        <p>10 pesquisas em 14 dias</p>
+      </article>
+      <article class="plan">
+        <h3>Padrão</h3>
+        <p class="price">R$ 97 por mês</p>
+        <p>30 pesquisas</p>
+      </article>
+      <article class="plan plus">
+        <p class="badge">Mais folga</p>
+        <h3>Plus</h3>
+        <p class="price">R$ 197 por mês</p>
+        <p>100 pesquisas</p>
+      </article>
+      <article class="plan">
+        <h3>Personalizado</h3>
+        <p class="price">sob consulta</p>
+        <p>O plano Personalizado é por contato. Ele não liga sozinho.</p>
+      </article>
+    </div>
   </section>
 
-  <section aria-labelledby="pacote">
-    <h2 id="pacote">Pacote de créditos</h2>
-    <p>R$ 47 por 10 pesquisas</p>
+  <section class="credit">
+    <h2>Pacote de créditos</h2>
+    <p class="price">R$ 47 por 10 pesquisas</p>
+    <p>Vale nos planos pagos, depois da cota do mês. Não muda o plano e não vence.</p>
   </section>
 </main>
 {% endblock %}
